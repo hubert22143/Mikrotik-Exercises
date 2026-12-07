@@ -1,0 +1,26 @@
+# 2026-12-07 11:43:00 by RouterOS 7.24.7
+#
+/interface ethernet
+set [ find default-name=ether1 ] disable-running-check=no
+set [ find default-name=ether2 ] disable-running-check=no
+set [ find default-name=ether3 ] disable-running-check=no
+set [ find default-name=ether4 ] disable-running-check=no
+/routing ospf instance
+add name=area0 router-id=1.0.0.0
+/routing ospf area
+add instance=area0 name=area0
+add area-id=0.0.0.1 instance=area0 name=area1
+add area-id=0.0.0.2 instance=area0 name=area2
+/ip address
+add address=10.1.1.2/30 interface=ether1 network=10.1.1.0
+add address=10.2.1.1/30 interface=ether2 network=10.2.1.0
+add address=22.22.22.22 interface=lo network=22.22.22.22
+/ip dhcp-client
+add interface=ether1 name=client1
+/routing ospf interface-template
+add area=area2 interfaces=ether2
+add area=area2 interfaces=lo passive
+add area=area1 interfaces=ether1
+add area=area1 interfaces=lo passive
+/system identity
+set name=ISP

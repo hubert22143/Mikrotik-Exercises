@@ -1,0 +1,43 @@
+# 2026-12-07 12:00:57 by RouterOS 7.24.7
+#
+/interface ethernet
+set [ find default-name=ether1 ] disable-running-check=no
+set [ find default-name=ether2 ] disable-running-check=no
+set [ find default-name=ether3 ] disable-running-check=no
+set [ find default-name=ether4 ] disable-running-check=no
+/interface list
+add name=LAB-WAN
+/routing ospf instance
+add disabled=yes name=lab-ospf router-id=10.255.10.1
+/routing ospf area
+add instance=lab-ospf name=backbone
+/interface list member
+add interface=ether2 list=LAB-WAN
+add interface=ether3 list=LAB-WAN
+/ip address
+add address=10.10.10.1/24 interface=ether1 network=10.10.10.0
+add address=10.10.1.1/30 interface=ether2 network=10.10.1.0
+add address=10.10.3.1/30 interface=ether3 network=10.10.3.0
+add address=10.255.10.1 comment=LAB-OSPF-PREFIX interface=lo network=\
+    10.255.10.1
+/ip dhcp-client
+add interface=ether1 name=client1
+/ip firewall filter
+add action=accept chain=input comment=LAB-IN-TRACKED connection-state=\
+    established,related
+add action=drop chain=input comment=LAB-IN-INVALID connection-state=invalid
+add action=accept chain=input comment=LAB-IN-LAN-PING in-interface=ether1 \
+    protocol=icmp src-address=10.10.10.0/24
+add action=drop chain=input comment=LAB-IN-DENY
+/ip firewall nat
+add action=masquerade chain=srcnat comment=LAB-NAT-A out-interface=ether2 \
+    src-address=10.10.10.0/24
+add action=masquerade chain=srcnat comment=LAB-NAT-B out-interface=ether3 \
+    src-address=10.10.10.0/24
+/ip route
+add comment=LAB-DIRECT-A distance=1 dst-address=0.0.0.0/0 gateway=10.10.1.2
+/routing ospf interface-template
+add area=backbone interfaces=ether2
+add area=backbone interfaces=lo passive
+/system identity
+set name=EDGE

@@ -1,0 +1,36 @@
+# 2026-12-07 11:42:39 by RouterOS 7.24.7
+#
+/interface ethernet
+set [ find default-name=ether1 ] disable-running-check=no
+set [ find default-name=ether2 ] disable-running-check=no
+set [ find default-name=ether3 ] disable-running-check=no
+set [ find default-name=ether4 ] disable-running-check=no
+/interface vlan
+add interface=ether2 name=VLAN10 vlan-id=10
+add interface=ether2 name=VLAN20 vlan-id=20
+add interface=ether2 name=VLAN99 vlan-id=99
+/ip pool
+add name=dhcp_pool0 ranges=192.168.50.2-192.168.50.62
+add name=dhcp_pool1 ranges=192.168.50.66-192.168.50.94
+/routing ospf instance
+add name=ospf-v2 router-id=1.1.1.1
+/routing ospf area
+add area-id=0.0.0.1 instance=ospf-v2 name=area1
+/ip address
+add address=192.168.50.1/26 interface=VLAN10 network=192.168.50.0
+add address=192.168.50.65/27 interface=VLAN20 network=192.168.50.64
+add address=192.168.99.1/30 interface=VLAN99 network=192.168.99.0
+add address=10.1.1.1/30 interface=ether1 network=10.1.1.0
+add address=1.1.1.1 interface=lo network=1.1.1.1
+/ip dhcp-client
+add interface=ether1 name=client1
+/ip dhcp-server
+add address-pool=dhcp_pool0 interface=VLAN10 name=dhcp1
+add address-pool=dhcp_pool1 interface=VLAN20 name=dhcp2
+/ip dhcp-server network
+add address=192.168.50.0/26 dns-server=192.168.50.1 gateway=192.168.50.1
+add address=192.168.50.64/27 dns-server=192.168.50.65 gateway=192.168.50.65
+/routing ospf interface-template
+add area=area1 interfaces=VLAN10,VLAN20,VLAN99,lo passive
+add area=area1 interfaces=ether1
+/system identity
